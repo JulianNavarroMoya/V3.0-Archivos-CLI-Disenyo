@@ -61,8 +61,7 @@ public class Oferta {
     @OrderBy("fecha DESC")
     private List<Nota> notas = new ArrayList<>();
 
-    /** Constructor exigido por JPA. */
-    public Oferta(Long aLong, Long id, Object descripcion, String text, String txtDescripcionText, EstadoOferta value, LocalDate dpFechaValue, String txtEnlaceText, BigDecimal bigDecimal, String txtNotasText) {
+    protected Oferta() {
     }
 
     public Oferta(Empresa empresa, String titulo, String descripcion, EstadoOferta estado,

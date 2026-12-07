@@ -42,8 +42,7 @@ public class Empresa {
     @OneToMany(mappedBy = "empresa")
     private List<Contacto> contactos = new ArrayList<>();
 
-    /** Constructor exigido por JPA. */
-    public Empresa(Object nombre, String text, String txtSectorText, String txtWebText, Object o) {
+    protected Empresa() {
     }
 
     public Empresa(String nombre, String sector, String web, LocalDate fechaRegistro) {

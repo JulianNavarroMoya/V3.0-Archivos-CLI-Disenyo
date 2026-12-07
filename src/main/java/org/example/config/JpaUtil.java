@@ -52,6 +52,8 @@ public final class JpaUtil {
             throw e;
         } catch (RuntimeException e) {
             deshacer(tx);
+            // Muestra la causa real en la consola (la ventana solo muestra el mensaje genérico).
+            e.printStackTrace();
             throw new TrackerException("No se ha podido guardar. No se ha cambiado nada.", e);
         } finally {
             em.close();

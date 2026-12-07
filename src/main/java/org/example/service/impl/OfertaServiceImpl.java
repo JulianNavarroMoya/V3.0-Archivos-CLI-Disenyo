@@ -7,7 +7,9 @@ import org.example.model.Estadisticas;
 import org.example.model.EstadoOferta;
 import org.example.model.FiltroOferta;
 import org.example.model.Oferta;
+import org.example.model.Nota;
 import org.example.repository.jpa.EmpresaRepositorio;
+import org.example.repository.jpa.NotaRepositorio;
 import org.example.repository.jpa.OfertaRepositorio;
 import org.example.service.OfertaService;
 
@@ -32,10 +34,12 @@ public class OfertaServiceImpl implements OfertaService {
 
     private final OfertaRepositorio ofertas;
     private final EmpresaRepositorio empresas;
+    private final NotaRepositorio notas;
 
-    public OfertaServiceImpl(OfertaRepositorio ofertas, EmpresaRepositorio empresas) {
+    public OfertaServiceImpl(OfertaRepositorio ofertas, EmpresaRepositorio empresas, NotaRepositorio notas) {
         this.ofertas = ofertas;
         this.empresas = empresas;
+        this.notas = notas;
     }
 
     @Override
@@ -176,8 +180,12 @@ public class OfertaServiceImpl implements OfertaService {
                     empresas.guardar(em, nueva);
                     return nueva;
                 });
-                ofertas.guardar(em, new Oferta(empresa, fila.titulo(), null, fila.estado(),
-                        fila.fechaPostulacion(), fila.enlace(), fila.salario()));
+                Oferta oferta = new Oferta(empresa, fila.titulo(), null, fila.estado(),
+                        fila.fechaPostulacion(), fila.enlace(), fila.salario());
+                ofertas.guardar(em, oferta);
+                if (fila.notas() != null) {
+                    notas.guardar(em, new Nota(oferta, fila.notas(), LocalDate.now()));
+                }
             }
             return filas.size();
         });

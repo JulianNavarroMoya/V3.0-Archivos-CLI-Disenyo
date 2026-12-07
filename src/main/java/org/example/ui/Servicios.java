@@ -27,7 +27,7 @@ public final class Servicios {
     private static final ContactoRepositorio CONTACTOS_REPO = new ContactoRepositorio();
     private static final NotaRepositorio NOTAS_REPO = new NotaRepositorio();
 
-    private static final OfertaService OFERTAS = new OfertaServiceImpl(OFERTAS_REPO, EMPRESAS_REPO);
+    private static final OfertaService OFERTAS = new OfertaServiceImpl(OFERTAS_REPO, EMPRESAS_REPO, NOTAS_REPO);
     private static final EmpresaService EMPRESAS = new EmpresaServiceImpl(EMPRESAS_REPO);
     private static final EntrevistaService ENTREVISTAS = new EntrevistaServiceImpl(ENTREVISTAS_REPO, OFERTAS_REPO);
     private static final ContactoService CONTACTOS = new ContactoServiceImpl(CONTACTOS_REPO, EMPRESAS_REPO);
