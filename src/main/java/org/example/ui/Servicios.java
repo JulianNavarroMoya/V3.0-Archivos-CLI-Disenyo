@@ -29,7 +29,7 @@ public final class Servicios {
     public static synchronized OfertaService ofertas() {
         if (ofertas == null) {
             ConfiguracionBD config = configuracion();
-            ofertas = new OfertaServiceImpl(new OfertaJdbcDAO(config), new EmpresaJdbcDAO(config));
+            ofertas = new OfertaServiceImpl(config, new OfertaJdbcDAO(config), new EmpresaJdbcDAO(config));
         }
         return ofertas;
     }

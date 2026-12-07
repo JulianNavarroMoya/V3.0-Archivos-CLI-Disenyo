@@ -1,5 +1,6 @@
 package org.example.service.impl;
 
+import org.example.config.ConfiguracionBD;
 import org.example.exception.TrackerException;
 import org.example.model.Empresa;
 import org.example.model.EstadoOferta;
@@ -27,10 +28,12 @@ import static org.example.service.impl.Validaciones.urlValida;
 
 public class OfertaServiceImpl implements OfertaService {
 
+    private final ConfiguracionBD configuracion;
     private final OfertaJdbcDAO ofertaDAO;
     private final EmpresaJdbcDAO empresaDAO;
 
-    public OfertaServiceImpl(OfertaJdbcDAO ofertaDAO, EmpresaJdbcDAO empresaDAO) {
+    public OfertaServiceImpl(ConfiguracionBD configuracion, OfertaJdbcDAO ofertaDAO, EmpresaJdbcDAO empresaDAO) {
+        this.configuracion = configuracion;
         this.ofertaDAO = ofertaDAO;
         this.empresaDAO = empresaDAO;
     }
@@ -126,13 +129,15 @@ public class OfertaServiceImpl implements OfertaService {
                     + String.join("\n", errores));
         }
 
-        // 2) Escribir
-        for (FilaCsv fila : filas) {
-            long idEmpresa = buscarOCrearEmpresa(fila.empresa());
-            guardarOferta(new Oferta(null, idEmpresa, null, fila.titulo(), null,
-                    fila.estado(), fila.fechaPostulacion(), fila.enlace(), fila.salario(), fila.notas()));
-        }
-        return filas.size();
+        // 2) Escribir todo o nada: una sola transacción para empresas y ofertas
+        return configuracion.transaccion(() -> {
+            for (FilaCsv fila : filas) {
+                long idEmpresa = buscarOCrearEmpresa(fila.empresa());
+                guardarOferta(new Oferta(null, idEmpresa, null, fila.titulo(), null,
+                        fila.estado(), fila.fechaPostulacion(), fila.enlace(), fila.salario(), fila.notas()));
+            }
+            return filas.size();
+        });
     }
 
     /**
