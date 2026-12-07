@@ -26,6 +26,7 @@ import org.example.model.Nota;
 import org.example.model.Oferta;
 import org.example.service.EmpresaService;
 import org.example.service.OfertaService;
+import org.example.ui.Servicios;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
@@ -170,7 +171,6 @@ public final class OfertaDialogo {
             dpFecha.setValue(existente.fechaPostulacion());
             txtEnlace.setText(existente.enlace());
             txtSalario.setText(existente.salario() == null ? "" : existente.salario().toPlainString());
-            txtNotas.setText(textoNotas(existente));
         }
 
         GridPane rejilla = new GridPane();
@@ -186,7 +186,7 @@ public final class OfertaDialogo {
         rejilla.addRow(fila++, new Label("Fecha"), dpFecha);
         rejilla.addRow(fila++, new Label("Enlace"), txtEnlace);
         rejilla.addRow(fila++, new Label("Salario"), txtSalario);
-        rejilla.addRow(fila, new Label("Notas"), txtNotas);
+        rejilla.addRow(fila, new Label("Nueva nota"), txtNotas);
 
         ScrollPane scroll = new ScrollPane(rejilla);
         scroll.setFitToWidth(true);
@@ -221,6 +221,10 @@ public final class OfertaDialogo {
                     oferta = existente;
                 }
                 guardada[0] = ofertas.guardarOferta(oferta);
+                String nota = txtNotas.getText();
+                if (nota != null && !nota.isBlank()) {
+                    Servicios.notas().guardarNota(new Nota(guardada[0], nota.trim(), LocalDate.now()));
+                }
             } catch (TrackerException e) {
                 mostrarError(dialogo.getOwner(), e.getMessage());
                 evento.consume();
