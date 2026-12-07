@@ -11,7 +11,7 @@
         <properties>
             <property name="hibernate.dialect" value="org.hibernate.dialect.PostgreSQLDialect"/>
             <!-- La conexión (URL, usuario y contraseña) llega desde JpaUtil, leída de config.properties -->
-            <property name="hibernate.hbm2ddl.auto" value="none"/>
+            <property name="hibernate.hbm2ddl.auto" value="validate"/>
             <property name="hibernate.show_sql" value="false"/>
         </properties>
     </persistence-unit>

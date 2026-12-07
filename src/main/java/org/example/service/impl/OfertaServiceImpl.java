@@ -1,13 +1,13 @@
 package org.example.service.impl;
 
-import org.example.config.ConfiguracionBD;
+import org.example.config.JpaUtil;
 import org.example.exception.TrackerException;
 import org.example.model.Empresa;
 import org.example.model.EstadoOferta;
 import org.example.model.FiltroOferta;
 import org.example.model.Oferta;
-import org.example.repository.jdbc.EmpresaJdbcDAO;
-import org.example.repository.jdbc.OfertaJdbcDAO;
+import org.example.repository.jpa.EmpresaRepositorio;
+import org.example.repository.jpa.OfertaRepositorio;
 import org.example.service.OfertaService;
 
 import java.io.IOException;
@@ -28,24 +28,22 @@ import static org.example.service.impl.Validaciones.urlValida;
 
 public class OfertaServiceImpl implements OfertaService {
 
-    private final ConfiguracionBD configuracion;
-    private final OfertaJdbcDAO ofertaDAO;
-    private final EmpresaJdbcDAO empresaDAO;
+    private final OfertaRepositorio ofertas;
+    private final EmpresaRepositorio empresas;
 
-    public OfertaServiceImpl(ConfiguracionBD configuracion, OfertaJdbcDAO ofertaDAO, EmpresaJdbcDAO empresaDAO) {
-        this.configuracion = configuracion;
-        this.ofertaDAO = ofertaDAO;
-        this.empresaDAO = empresaDAO;
+    public OfertaServiceImpl(OfertaRepositorio ofertas, EmpresaRepositorio empresas) {
+        this.ofertas = ofertas;
+        this.empresas = empresas;
     }
 
     @Override
     public List<Oferta> listarOfertas(FiltroOferta filtro) {
-        return ofertaDAO.findAll(filtro);
+        return JpaUtil.transaccion(em -> ofertas.buscar(em, filtro));
     }
 
     @Override
     public Optional<Oferta> buscarOferta(long id) {
-        return ofertaDAO.findById(id);
+        return JpaUtil.transaccion(em -> ofertas.porId(em, id));
     }
 
     @Override
@@ -53,7 +51,7 @@ public class OfertaServiceImpl implements OfertaService {
         if (oferta == null) {
             throw new TrackerException("No hay ninguna oferta que guardar.");
         }
-        if (oferta.idEmpresa() == null || empresaDAO.findById(oferta.idEmpresa()).isEmpty()) {
+        if (oferta.idEmpresa() == null) {
             throw new TrackerException("Debes seleccionar una empresa existente.");
         }
         String titulo = obligatorio(oferta.titulo(), "El título del puesto es obligatorio.");
@@ -62,22 +60,25 @@ public class OfertaServiceImpl implements OfertaService {
         if (oferta.salario() != null && oferta.salario().signum() < 0) {
             throw new TrackerException("El salario no puede ser negativo.");
         }
-
+        String descripcion = opcional(oferta.descripcion());
         EstadoOferta estado = oferta.estado() != null ? oferta.estado() : EstadoOferta.PENDIENTE;
         LocalDate fecha = oferta.fechaPostulacion() != null ? oferta.fechaPostulacion() : LocalDate.now();
-        Oferta limpia = new Oferta(oferta.id(), oferta.idEmpresa(), null, titulo,
-                opcional(oferta.descripcion()), estado, fecha, enlace, oferta.salario(),
-                opcional(oferta.notas()));
+        BigDecimal salario = oferta.salario();
+        long idEmpresa = oferta.idEmpresa();
 
-        if (limpia.id() == null) {
-            Oferta insertada = ofertaDAO.insert(limpia);
-            return ofertaDAO.findById(insertada.id()).orElse(insertada);
-        }
-        if (!ofertaDAO.update(limpia)) {
-            throw new TrackerException("No existe la oferta con ID " + limpia.id() + ".");
-        }
-        return ofertaDAO.findById(limpia.id())
-                .orElseThrow(() -> new TrackerException("No se pudo releer la oferta " + limpia.id() + "."));
+        return JpaUtil.transaccion(em -> {
+            Empresa empresa = empresas.porId(em, idEmpresa)
+                    .orElseThrow(() -> new TrackerException("Debes seleccionar una empresa existente."));
+            if (oferta.id() == null) {
+                Oferta nueva = new Oferta(empresa, titulo, descripcion, estado, fecha, enlace, salario);
+                ofertas.guardar(em, nueva);
+                return nueva;
+            }
+            Oferta existente = ofertas.porId(em, oferta.id())
+                    .orElseThrow(() -> new TrackerException("No existe la oferta con ID " + oferta.id() + "."));
+            existente.actualizar(empresa, titulo, descripcion, estado, fecha, enlace, salario);
+            return existente;
+        });
     }
 
     @Override
@@ -85,19 +86,25 @@ public class OfertaServiceImpl implements OfertaService {
         if (nuevoEstado == null) {
             throw new TrackerException("Debes indicar un estado.");
         }
-        if (!ofertaDAO.updateEstado(id, nuevoEstado)) {
-            throw new TrackerException("No existe la oferta con ID " + id + ".");
-        }
+        JpaUtil.transaccionSinResultado(em -> {
+            Oferta oferta = ofertas.porId(em, id)
+                    .orElseThrow(() -> new TrackerException("No existe la oferta con ID " + id + "."));
+            oferta.cambiarEstado(nuevoEstado);
+        });
     }
 
     @Override
     public void borrarOferta(long id) {
-        // Sus entrevistas se borran en cascada por la clave foránea
-        if (!ofertaDAO.deleteById(id)) {
-            throw new TrackerException("No existe la oferta con ID " + id + ".");
-        }
+        JpaUtil.transaccionSinResultado(em -> {
+            Oferta oferta = ofertas.porId(em, id)
+                    .orElseThrow(() -> new TrackerException("No existe la oferta con ID " + id + "."));
+            ofertas.borrar(em, oferta);
+        });
     }
 
+    /**
+     * Importa el CSV en una única transacción: si una fila falla al guardar, no se guarda ninguna.
+     */
     @Override
     public int importarCsv(Path ruta) {
         if (ruta == null || !Files.isRegularFile(ruta)) {
@@ -110,10 +117,9 @@ public class OfertaServiceImpl implements OfertaService {
             throw new TrackerException("No se puede leer el fichero CSV.", e);
         }
 
-        // 1) Validar todas las filas antes de escribir nada
         List<FilaCsv> filas = new ArrayList<>();
         List<String> errores = new ArrayList<>();
-        for (int i = 1; i < lineas.size(); i++) { // la posición 0 es la cabecera
+        for (int i = 1; i < lineas.size(); i++) {
             String linea = lineas.get(i);
             if (linea.isBlank()) {
                 continue;
@@ -129,12 +135,15 @@ public class OfertaServiceImpl implements OfertaService {
                     + String.join("\n", errores));
         }
 
-        // 2) Escribir todo o nada: una sola transacción para empresas y ofertas
-        return configuracion.transaccion(() -> {
+        return JpaUtil.transaccion(em -> {
             for (FilaCsv fila : filas) {
-                long idEmpresa = buscarOCrearEmpresa(fila.empresa());
-                guardarOferta(new Oferta(null, idEmpresa, null, fila.titulo(), null,
-                        fila.estado(), fila.fechaPostulacion(), fila.enlace(), fila.salario(), fila.notas()));
+                Empresa empresa = empresas.porNombre(em, fila.empresa()).orElseGet(() -> {
+                    Empresa nueva = new Empresa(fila.empresa(), null, null, LocalDate.now());
+                    empresas.guardar(em, nueva);
+                    return nueva;
+                });
+                ofertas.guardar(em, new Oferta(empresa, fila.titulo(), null, fila.estado(),
+                        fila.fechaPostulacion(), fila.enlace(), fila.salario()));
             }
             return filas.size();
         });
@@ -184,16 +193,5 @@ public class OfertaServiceImpl implements OfertaService {
         }
         return new FilaCsv(numero, empresa, titulo, estado, fecha, salario,
                 opcional(c[5]), opcional(c[6]));
-    }
-
-    /**
-     * Busca la empresa por nombre sin distinguir mayúsculas; si no existe, la crea.
-     */
-    private long buscarOCrearEmpresa(String nombre) {
-        return empresaDAO.findAll().stream()
-                .filter(e -> e.nombre().equalsIgnoreCase(nombre))
-                .findFirst()
-                .map(Empresa::id)
-                .orElseGet(() -> empresaDAO.insert(new Empresa(null, nombre, null, null, null)).id());
     }
 }
