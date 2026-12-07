@@ -68,8 +68,8 @@ puede cambiarse sin tocar las pantallas.
 
    ```properties
    db.url=jdbc:mysql://localhost:3308/tracker?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Europe/Madrid
-   db.user=user
-   db.password=TU_CONTRASEÑA
+   db.user=----
+   db.password=----
    ```
 
 `config.properties` contiene credenciales y **no se sube al repositorio** (está en
