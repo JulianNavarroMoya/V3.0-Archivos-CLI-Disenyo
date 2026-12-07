@@ -1,0 +1,16 @@
+empresa;titulo;estado;fechaPostulacion;salario;enlace;notas
+Indra;Desarrollador Junior Java;pendiente;2026-09-15;24000;https://www.indracompany.com/empleo/oferta-1;Enviada por la web
+Indra;Desarrollador Backend Java;entrevista;2026-10-02;28000;https://www.indracompany.com/empleo/oferta-2;Primera entrevista telefónica
+NTT Data;Analista Programador Java;pendiente;2026-10-20;26000;https://nttdata.com/empleo/oferta-3;Pendiente de respuesta
+NTT Data;Desarrollador Spring Boot;rechazado;2026-09-28;;https://nttdata.com/empleo/oferta-4;Descartado tras la prueba técnica
+Accenture;Consultor Java Junior;aceptado;2026-09-10;25500;https://www.accenture.com/es-es/careers/oferta-5;Oferta aceptada
+Accenture;Desarrollador Full Stack;entrevista;2026-11-03;30000;https://www.accenture.com/es-es/careers/oferta-6;Entrevista técnica el próximo lunes
+Sopra Steria;Desarrollador Java Backend;rechazado;2026-10-08;27000;https://www.soprasteria.es/empleo/oferta-7;Sin respuesta tras la entrevista
+Sopra Steria;Ingeniero de Software Java;pendiente;2026-11-10;29000;https://www.soprasteria.es/empleo/oferta-8;
+Sopra Steria;Desarrollador Junior Spring;aceptado;2026-10-25;23000;https://www.soprasteria.es/empleo/oferta-9;Contrato indefinido
+Capgemini;Desarrollador Java Junior;pendiente;2026-11-18;22000;https://www.capgemini.com/es-es/empleo/oferta-10;
+Capgemini;Desarrollador Java Senior;entrevista;2026-11-25;38000;https://www.capgemini.com/es-es/empleo/oferta-11;Entrevista con el equipo técnico
+Capgemini;Analista Desarrollador Java;rechazado;2026-10-30;;https://www.capgemini.com/es-es/empleo/oferta-12;
+Indra;Tester Automatizado Java;aceptado;2026-11-05;24000;https://www.indracompany.com/empleo/oferta-13;Buen ambiente de equipo
+NTT Data;Desarrollador Java Cloud;entrevista;2026-12-01;31000;https://nttdata.com/empleo/oferta-14;Entrevista de cultura
+Accenture;Desarrollador Junior Java;rechazado;2026-11-15;21000;https://www.accenture.com/es-es/careers/oferta-15;

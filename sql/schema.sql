@@ -1,48 +1,49 @@
--- Esquema de JobTrackr (v2.0).
--- Requiere que la base de datos tracker exista (la crea root una sola vez).
+-- Esquema de JobTrackr para PostgreSQL.
+-- Nombres en minúsculas y sin comillas, para que coincidan con las entidades JPA.
+-- Hibernate usa hbm2ddl.auto=validate: si algo no coincide, la aplicación no arranca.
 
-USE tracker;
+CREATE TABLE empresa (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre          VARCHAR(120) NOT NULL UNIQUE,
+    sector          VARCHAR(100),
+    web             VARCHAR(255),
+    fecha_registro  DATE NOT NULL
+);
 
-DROP TABLE IF EXISTS ENTREVISTA;
-DROP TABLE IF EXISTS OFERTA;
-DROP TABLE IF EXISTS EMPRESA;
+CREATE TABLE oferta (
+    id                 BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    empresa_id         BIGINT NOT NULL REFERENCES empresa (id),
+    titulo             VARCHAR(150) NOT NULL,
+    descripcion        VARCHAR(2000),
+    estado             VARCHAR(20) NOT NULL,
+    fecha_postulacion  DATE NOT NULL,
+    enlace             VARCHAR(500),
+    salario            NUMERIC(10,2)
+);
 
-CREATE TABLE EMPRESA (
-                         id            INT          NOT NULL AUTO_INCREMENT,
-                         nombre        VARCHAR(120) NOT NULL,
-                         sector        VARCHAR(100),
-                         web           VARCHAR(255),
-                         fechaRegistro DATE         NOT NULL DEFAULT (CURRENT_DATE),
-                         PRIMARY KEY (id),
-                         CONSTRAINT uq_empresa_nombre UNIQUE (nombre)
-) ENGINE = InnoDB;
+CREATE TABLE entrevista (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    oferta_id   BIGINT NOT NULL REFERENCES oferta (id) ON DELETE CASCADE,
+    fecha       DATE NOT NULL,
+    tipo        VARCHAR(20) NOT NULL,
+    notas       VARCHAR(1000),
+    resultado   VARCHAR(20) NOT NULL
+);
 
-CREATE TABLE OFERTA (
-                        id               INT           NOT NULL AUTO_INCREMENT,
-                        id_empresa       INT           NOT NULL,
-                        titulo           VARCHAR(150)  NOT NULL,
-                        descripcion      TEXT,
-                        estado           ENUM('pendiente', 'entrevista', 'rechazado', 'aceptado') NOT NULL DEFAULT 'pendiente',
-                        fechaPostulacion DATE          NOT NULL,
-                        enlace           VARCHAR(500),
-                        salario          DECIMAL(10,2),
-                        notas            TEXT,
-                        PRIMARY KEY (id),
-                        CONSTRAINT fk_oferta_empresa FOREIGN KEY (id_empresa) REFERENCES EMPRESA (id)
-                            ON DELETE RESTRICT ON UPDATE CASCADE,
-                        INDEX idx_oferta_estado (estado),
-                        INDEX idx_oferta_fecha (fechaPostulacion)
-) ENGINE = InnoDB;
+CREATE TABLE contacto (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    empresa_id      BIGINT NOT NULL REFERENCES empresa (id),
+    nombre          VARCHAR(120) NOT NULL,
+    email           VARCHAR(150),
+    telefono        VARCHAR(30),
+    puesto          VARCHAR(120),
+    fecha_contacto  DATE,
+    notas           VARCHAR(1000)
+);
 
-CREATE TABLE ENTREVISTA (
-                            id        INT  NOT NULL AUTO_INCREMENT,
-                            id_oferta INT  NOT NULL,
-                            fecha     DATE NOT NULL,
-                            tipo      ENUM('telefonica', 'tecnica', 'presencial', 'online') NOT NULL,
-                            notas     TEXT,
-                            resultado ENUM('pendiente', 'positivo', 'negativo') NOT NULL DEFAULT 'pendiente',
-                            PRIMARY KEY (id),
-                            CONSTRAINT fk_entrevista_oferta FOREIGN KEY (id_oferta) REFERENCES OFERTA (id)
-                                ON DELETE CASCADE ON UPDATE CASCADE,
-                            INDEX idx_entrevista_fecha (fecha)
-) ENGINE = InnoDB;
+CREATE TABLE nota (
+    id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    oferta_id   BIGINT NOT NULL REFERENCES oferta (id) ON DELETE CASCADE,
+    contenido   VARCHAR(2000) NOT NULL,
+    fecha       DATE NOT NULL
+);

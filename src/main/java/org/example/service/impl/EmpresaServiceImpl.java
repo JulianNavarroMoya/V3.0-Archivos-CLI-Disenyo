@@ -1,10 +1,12 @@
 package org.example.service.impl;
 
+import org.example.config.JpaUtil;
 import org.example.exception.TrackerException;
 import org.example.model.Empresa;
-import org.example.repository.jdbc.EmpresaJdbcDAO;
+import org.example.repository.jpa.EmpresaRepositorio;
 import org.example.service.EmpresaService;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.example.service.impl.Validaciones.obligatorio;
@@ -13,15 +15,15 @@ import static org.example.service.impl.Validaciones.urlValida;
 
 public class EmpresaServiceImpl implements EmpresaService {
 
-    private final EmpresaJdbcDAO empresaDAO;
+    private final EmpresaRepositorio repositorio;
 
-    public EmpresaServiceImpl(EmpresaJdbcDAO empresaDAO) {
-        this.empresaDAO = empresaDAO;
+    public EmpresaServiceImpl(EmpresaRepositorio repositorio) {
+        this.repositorio = repositorio;
     }
 
     @Override
     public List<Empresa> listarEmpresas() {
-        return empresaDAO.findAll();
+        return JpaUtil.transaccion(repositorio::todas);
     }
 
     @Override
@@ -39,29 +41,36 @@ public class EmpresaServiceImpl implements EmpresaService {
         }
         String web = opcional(empresa.web());
         urlValida(web, "La web de la empresa debe empezar por http:// o https://.");
+        LocalDate fechaRegistro = empresa.fechaRegistro() != null ? empresa.fechaRegistro() : LocalDate.now();
 
-        boolean nombreRepetido = empresaDAO.findAll().stream()
-                .anyMatch(e -> e.nombre().equalsIgnoreCase(nombre) && !e.id().equals(empresa.id()));
-        if (nombreRepetido) {
-            throw new TrackerException("Ya existe una empresa llamada '" + nombre + "'.");
-        }
-
-        Empresa limpia = new Empresa(empresa.id(), nombre, sector, web, empresa.fechaRegistro());
-        if (limpia.id() == null) {
-            Empresa insertada = empresaDAO.insert(limpia);
-            return empresaDAO.findById(insertada.id()).orElse(insertada);
-        }
-        if (!empresaDAO.update(limpia)) {
-            throw new TrackerException("No existe la empresa con ID " + limpia.id() + ".");
-        }
-        return empresaDAO.findById(limpia.id())
-                .orElseThrow(() -> new TrackerException("No se pudo releer la empresa " + limpia.id() + "."));
+        return JpaUtil.transaccion(em -> {
+            boolean repetida = repositorio.porNombre(em, nombre)
+                    .filter(e -> !e.id().equals(empresa.id()))
+                    .isPresent();
+            if (repetida) {
+                throw new TrackerException("Ya existe una empresa llamada '" + nombre + "'.");
+            }
+            if (empresa.id() == null) {
+                Empresa nueva = new Empresa(nombre, sector, web, fechaRegistro);
+                repositorio.guardar(em, nueva);
+                return nueva;
+            }
+            Empresa existente = repositorio.porId(em, empresa.id())
+                    .orElseThrow(() -> new TrackerException("No existe la empresa con ID " + empresa.id() + "."));
+            existente.actualizar(nombre, sector, web);
+            return existente;
+        });
     }
 
     @Override
     public void borrarEmpresa(long id) {
-        if (!empresaDAO.deleteById(id)) {
-            throw new TrackerException("No existe la empresa con ID " + id + ".");
-        }
+        JpaUtil.transaccionSinResultado(em -> {
+            Empresa empresa = repositorio.porId(em, id)
+                    .orElseThrow(() -> new TrackerException("No existe la empresa con ID " + id + "."));
+            if (repositorio.contarOfertas(em, id) > 0) {
+                throw new TrackerException("No se puede borrar la empresa porque tiene ofertas asociadas.");
+            }
+            repositorio.borrar(em, empresa);
+        });
     }
 }

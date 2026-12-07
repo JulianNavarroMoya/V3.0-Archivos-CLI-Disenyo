@@ -1,10 +1,12 @@
 package org.example.service.impl;
 
+import org.example.config.JpaUtil;
 import org.example.exception.TrackerException;
 import org.example.model.Entrevista;
+import org.example.model.Oferta;
 import org.example.model.ResultadoEntrevista;
-import org.example.repository.jdbc.EntrevistaJdbcDAO;
-import org.example.repository.jdbc.OfertaJdbcDAO;
+import org.example.repository.jpa.EntrevistaRepositorio;
+import org.example.repository.jpa.OfertaRepositorio;
 import org.example.service.EntrevistaService;
 
 import java.util.List;
@@ -13,17 +15,17 @@ import static org.example.service.impl.Validaciones.opcional;
 
 public class EntrevistaServiceImpl implements EntrevistaService {
 
-    private final EntrevistaJdbcDAO entrevistaDAO;
-    private final OfertaJdbcDAO ofertaDAO;
+    private final EntrevistaRepositorio entrevistas;
+    private final OfertaRepositorio ofertas;
 
-    public EntrevistaServiceImpl(EntrevistaJdbcDAO entrevistaDAO, OfertaJdbcDAO ofertaDAO) {
-        this.entrevistaDAO = entrevistaDAO;
-        this.ofertaDAO = ofertaDAO;
+    public EntrevistaServiceImpl(EntrevistaRepositorio entrevistas, OfertaRepositorio ofertas) {
+        this.entrevistas = entrevistas;
+        this.ofertas = ofertas;
     }
 
     @Override
     public List<Entrevista> listarPorOferta(long idOferta) {
-        return entrevistaDAO.findByOferta(idOferta);
+        return JpaUtil.transaccion(em -> entrevistas.porOferta(em, idOferta));
     }
 
     @Override
@@ -31,7 +33,7 @@ public class EntrevistaServiceImpl implements EntrevistaService {
         if (entrevista == null) {
             throw new TrackerException("No hay ninguna entrevista que guardar.");
         }
-        if (entrevista.idOferta() == null || ofertaDAO.findById(entrevista.idOferta()).isEmpty()) {
+        if (entrevista.idOferta() == null) {
             throw new TrackerException("La entrevista debe pertenecer a una oferta existente.");
         }
         if (entrevista.fecha() == null) {
@@ -42,23 +44,30 @@ public class EntrevistaServiceImpl implements EntrevistaService {
         }
         ResultadoEntrevista resultado = entrevista.resultado() != null
                 ? entrevista.resultado() : ResultadoEntrevista.PENDIENTE;
-        Entrevista limpia = new Entrevista(entrevista.id(), entrevista.idOferta(), entrevista.fecha(),
-                entrevista.tipo(), opcional(entrevista.notas()), resultado);
+        String notas = opcional(entrevista.notas());
+        long idOferta = entrevista.idOferta();
 
-        if (limpia.id() == null) {
-            return entrevistaDAO.insert(limpia);
-        }
-        if (!entrevistaDAO.update(limpia)) {
-            throw new TrackerException("No existe la entrevista con ID " + limpia.id() + ".");
-        }
-        return entrevistaDAO.findById(limpia.id())
-                .orElseThrow(() -> new TrackerException("No se pudo releer la entrevista " + limpia.id() + "."));
+        return JpaUtil.transaccion(em -> {
+            Oferta oferta = ofertas.porId(em, idOferta)
+                    .orElseThrow(() -> new TrackerException("La entrevista debe pertenecer a una oferta existente."));
+            if (entrevista.id() == null) {
+                Entrevista nueva = new Entrevista(oferta, entrevista.fecha(), entrevista.tipo(), notas, resultado);
+                entrevistas.guardar(em, nueva);
+                return nueva;
+            }
+            Entrevista existente = entrevistas.porId(em, entrevista.id())
+                    .orElseThrow(() -> new TrackerException("No existe la entrevista con ID " + entrevista.id() + "."));
+            existente.actualizar(entrevista.fecha(), entrevista.tipo(), notas, resultado);
+            return existente;
+        });
     }
 
     @Override
     public void borrarEntrevista(long id) {
-        if (!entrevistaDAO.deleteById(id)) {
-            throw new TrackerException("No existe la entrevista con ID " + id + ".");
-        }
+        JpaUtil.transaccionSinResultado(em -> {
+            Entrevista entrevista = entrevistas.porId(em, id)
+                    .orElseThrow(() -> new TrackerException("No existe la entrevista con ID " + id + "."));
+            entrevistas.borrar(em, entrevista);
+        });
     }
 }

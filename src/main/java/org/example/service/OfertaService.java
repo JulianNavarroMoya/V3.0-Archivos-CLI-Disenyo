@@ -1,6 +1,7 @@
 package org.example.service;
 
 import org.example.model.EstadoOferta;
+import org.example.model.Estadisticas;
 import org.example.model.FiltroOferta;
 import org.example.model.Oferta;
 
@@ -54,4 +55,11 @@ public interface OfertaService {
      * @return número de ofertas importadas
      */
     int importarCsv(Path ruta);
+
+    /**
+     * Calcula las estadísticas de todas las ofertas: por empresa, por estado, por mes y el porcentaje de éxito.
+     *
+     * @return resumen de las candidaturas
+     */
+    Estadisticas estadisticas();
 }

@@ -1,24 +1,37 @@
 package org.example.ui;
 
-import org.example.config.ConfiguracionBD;
-import org.example.repository.jdbc.EmpresaJdbcDAO;
-import org.example.repository.jdbc.OfertaJdbcDAO;
+import org.example.repository.jpa.ContactoRepositorio;
+import org.example.repository.jpa.EmpresaRepositorio;
+import org.example.repository.jpa.EntrevistaRepositorio;
+import org.example.repository.jpa.NotaRepositorio;
+import org.example.repository.jpa.OfertaRepositorio;
+import org.example.service.ContactoService;
 import org.example.service.EmpresaService;
+import org.example.service.EntrevistaService;
+import org.example.service.NotaService;
 import org.example.service.OfertaService;
+import org.example.service.impl.ContactoServiceImpl;
 import org.example.service.impl.EmpresaServiceImpl;
+import org.example.service.impl.EntrevistaServiceImpl;
+import org.example.service.impl.NotaServiceImpl;
 import org.example.service.impl.OfertaServiceImpl;
 
 /**
  * Punto único donde la interfaz obtiene los servicios.
- *
- * <p>La creación es perezosa para que un fallo de configuración o de conexión
- * se pueda mostrar como un mensaje amigable al arrancar la ventana.</p>
  */
 public final class Servicios {
 
-    private static ConfiguracionBD configuracion;
-    private static OfertaService ofertas;
-    private static EmpresaService empresas;
+    private static final EmpresaRepositorio EMPRESAS_REPO = new EmpresaRepositorio();
+    private static final OfertaRepositorio OFERTAS_REPO = new OfertaRepositorio();
+    private static final EntrevistaRepositorio ENTREVISTAS_REPO = new EntrevistaRepositorio();
+    private static final ContactoRepositorio CONTACTOS_REPO = new ContactoRepositorio();
+    private static final NotaRepositorio NOTAS_REPO = new NotaRepositorio();
+
+    private static final OfertaService OFERTAS = new OfertaServiceImpl(OFERTAS_REPO, EMPRESAS_REPO, NOTAS_REPO);
+    private static final EmpresaService EMPRESAS = new EmpresaServiceImpl(EMPRESAS_REPO);
+    private static final EntrevistaService ENTREVISTAS = new EntrevistaServiceImpl(ENTREVISTAS_REPO, OFERTAS_REPO);
+    private static final ContactoService CONTACTOS = new ContactoServiceImpl(CONTACTOS_REPO, EMPRESAS_REPO);
+    private static final NotaService NOTAS = new NotaServiceImpl(NOTAS_REPO, OFERTAS_REPO);
 
     private Servicios() {
     }
@@ -26,28 +39,35 @@ public final class Servicios {
     /**
      * @return servicio de ofertas usado por la interfaz
      */
-    public static synchronized OfertaService ofertas() {
-        if (ofertas == null) {
-            ConfiguracionBD config = configuracion();
-            ofertas = new OfertaServiceImpl(new OfertaJdbcDAO(config), new EmpresaJdbcDAO(config));
-        }
-        return ofertas;
+    public static OfertaService ofertas() {
+        return OFERTAS;
     }
 
     /**
      * @return servicio de empresas usado por la interfaz
      */
-    public static synchronized EmpresaService empresas() {
-        if (empresas == null) {
-            empresas = new EmpresaServiceImpl(new EmpresaJdbcDAO(configuracion()));
-        }
-        return empresas;
+    public static EmpresaService empresas() {
+        return EMPRESAS;
     }
 
-    private static ConfiguracionBD configuracion() {
-        if (configuracion == null) {
-            configuracion = new ConfiguracionBD();
-        }
-        return configuracion;
+    /**
+     * @return servicio de entrevistas usado por la interfaz
+     */
+    public static EntrevistaService entrevistas() {
+        return ENTREVISTAS;
+    }
+
+    /**
+     * @return servicio de contactos usado por la interfaz
+     */
+    public static ContactoService contactos() {
+        return CONTACTOS;
+    }
+
+    /**
+     * @return servicio de notas usado por la interfaz
+     */
+    public static NotaService notas() {
+        return NOTAS;
     }
 }
