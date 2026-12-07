@@ -60,6 +60,36 @@ public class OfertaRepositorio {
         return Optional.ofNullable(em.find(Oferta.class, id));
     }
 
+    /**
+     * @return filas {@code [nombre de empresa, número de ofertas]}, de más a menos ofertas
+     */
+    public List<Object[]> contarPorEmpresa(EntityManager em) {
+        return em.createQuery(
+                "select o.empresa.nombre, count(o) from Oferta o "
+                        + "group by o.empresa.nombre order by count(o) desc, o.empresa.nombre",
+                Object[].class).getResultList();
+    }
+
+    /**
+     * @return filas {@code [estado, número de ofertas]}
+     */
+    public List<Object[]> contarPorEstado(EntityManager em) {
+        return em.createQuery(
+                "select o.estado, count(o) from Oferta o group by o.estado",
+                Object[].class).getResultList();
+    }
+
+    /**
+     * @return filas {@code [año, mes, número de ofertas]}, en orden cronológico
+     */
+    public List<Object[]> contarPorMes(EntityManager em) {
+        return em.createQuery(
+                "select year(o.fechaPostulacion), month(o.fechaPostulacion), count(o) from Oferta o "
+                        + "group by year(o.fechaPostulacion), month(o.fechaPostulacion) "
+                        + "order by year(o.fechaPostulacion), month(o.fechaPostulacion)",
+                Object[].class).getResultList();
+    }
+
     public void guardar(EntityManager em, Oferta oferta) {
         em.persist(oferta);
     }

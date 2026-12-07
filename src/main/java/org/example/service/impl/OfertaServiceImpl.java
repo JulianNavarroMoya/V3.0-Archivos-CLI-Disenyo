@@ -3,6 +3,7 @@ package org.example.service.impl;
 import org.example.config.JpaUtil;
 import org.example.exception.TrackerException;
 import org.example.model.Empresa;
+import org.example.model.Estadisticas;
 import org.example.model.EstadoOferta;
 import org.example.model.FiltroOferta;
 import org.example.model.Oferta;
@@ -16,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,6 +36,38 @@ public class OfertaServiceImpl implements OfertaService {
     public OfertaServiceImpl(OfertaRepositorio ofertas, EmpresaRepositorio empresas) {
         this.ofertas = ofertas;
         this.empresas = empresas;
+    }
+
+    @Override
+    public Estadisticas estadisticas() {
+        return JpaUtil.transaccion(em -> {
+            List<Estadisticas.OfertasPorEmpresa> porEmpresa = ofertas.contarPorEmpresa(em).stream()
+                    .map(f -> new Estadisticas.OfertasPorEmpresa((String) f[0], (Long) f[1]))
+                    .toList();
+            long total = porEmpresa.stream().mapToLong(Estadisticas.OfertasPorEmpresa::total).sum();
+
+            List<Estadisticas.OfertasPorEstado> porEstado = ofertas.contarPorEstado(em).stream()
+                    .map(f -> new Estadisticas.OfertasPorEstado(
+                            (EstadoOferta) f[0], (Long) f[1], porcentaje((Long) f[1], total)))
+                    .toList();
+
+            List<Estadisticas.OfertasPorMes> porMes = ofertas.contarPorMes(em).stream()
+                    .map(f -> new Estadisticas.OfertasPorMes(
+                            YearMonth.of((Integer) f[0], (Integer) f[1]), (Long) f[2]))
+                    .toList();
+
+            long aceptadas = porEstado.stream()
+                    .filter(e -> e.estado() == EstadoOferta.ACEPTADO)
+                    .mapToLong(Estadisticas.OfertasPorEstado::total)
+                    .sum();
+
+            return new Estadisticas(total, porEmpresa, porEstado, porMes, porcentaje(aceptadas, total));
+        });
+    }
+
+    /** Porcentaje de {@code parte} sobre {@code total}, con un decimal. Devuelve 0 si no hay ofertas. */
+    private static double porcentaje(long parte, long total) {
+        return total == 0 ? 0.0 : Math.round(parte * 1000.0 / total) / 10.0;
     }
 
     @Override
