@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+
+<BorderPane xmlns="http://javafx.com/javafx/24" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="org.example.ui.controller.ContactosController">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="8">
+            <padding>
+                <Insets bottom="12" left="16" right="16" top="12"/>
+            </padding>
+            <Label style="-fx-font-size: 18px; -fx-font-weight: bold;" text="Contactos"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button onAction="#nuevo" text="Nuevo"/>
+            <Button onAction="#editar" text="Editar"/>
+            <Button onAction="#borrar" text="Borrar"/>
+            <Button onAction="#volver" text="Volver"/>
+        </HBox>
+    </top>
+    <center>
+        <TableView fx:id="tabla">
+            <BorderPane.margin>
+                <Insets bottom="16" left="16" right="16" top="0"/>
+            </BorderPane.margin>
+            <columns>
+                <TableColumn fx:id="colNombre" text="Nombre"/>
+                <TableColumn fx:id="colEmpresa" text="Empresa"/>
+                <TableColumn fx:id="colPuesto" text="Puesto"/>
+                <TableColumn fx:id="colEmail" text="Email"/>
+                <TableColumn fx:id="colTelefono" text="Teléfono"/>
+                <TableColumn fx:id="colFecha" text="Fecha de contacto"/>
+            </columns>
+        </TableView>
+    </center>
+</BorderPane>

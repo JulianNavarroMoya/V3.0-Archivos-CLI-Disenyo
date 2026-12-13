@@ -218,6 +218,11 @@ public class ListadoOfertasController implements Initializable {
         recargar();
     }
 
+    @FXML
+    private void abrirContactos() {
+        Navegador.ir("contactos");
+    }
+
     private javafx.stage.Window ventana() {
         return tabla.getScene() == null ? null : tabla.getScene().getWindow();
     }
