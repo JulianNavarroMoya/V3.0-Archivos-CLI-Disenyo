@@ -2,6 +2,7 @@ package org.example.ui;
 
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
+import javafx.scene.control.Dialog;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 
@@ -56,6 +57,18 @@ public final class Navegador {
             return cargador.getController();
         } catch (IOException e) {
             throw new UncheckedIOException("No se pudo cargar la pantalla " + vista, e);
+        }
+    }
+
+    /**
+     * Aplica la hoja de estilos de la aplicación a un diálogo o una alerta.
+     *
+     * @param dialogo diálogo o alerta al que se aplica el estilo
+     */
+    public static void aplicarEstilo(Dialog<?> dialogo) {
+        URL estilo = Navegador.class.getResource(ESTILO);
+        if (estilo != null) {
+            dialogo.getDialogPane().getStylesheets().add(estilo.toExternalForm());
         }
     }
 }

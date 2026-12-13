@@ -51,6 +51,8 @@
             <Button text="Ver" onAction="#verOferta"/>
             <Button text="Editar" onAction="#editarOferta"/>
             <Button text="Borrar" onAction="#borrarOferta"/>
+            <Button text="Estadísticas" onAction="#abrirEstadisticas"/>
+            <Button text="Contactos" onAction="#abrirContactos"/>
         </HBox>
     </bottom>
 </BorderPane>
