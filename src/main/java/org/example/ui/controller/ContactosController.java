@@ -90,6 +90,7 @@ public class ContactosController {
         }
         Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION,
                 "¿Borrar el contacto '" + seleccionado.nombre() + "'?");
+        Navegador.aplicarEstilo(confirmacion);
         confirmacion.setResizable(true);
         confirmacion.initOwner(ventana());
         confirmacion.showAndWait().filter(ButtonType.OK::equals).ifPresent(boton -> {
@@ -118,6 +119,7 @@ public class ContactosController {
      */
     private Optional<Contacto> abrirFormulario(Contacto existente) {
         Dialog<ButtonType> dialogo = new Dialog<>();
+        Navegador.aplicarEstilo(dialogo);
         if (ventana() != null) {
             dialogo.initOwner(ventana());
         }
@@ -210,6 +212,7 @@ public class ContactosController {
 
     private void mostrarAlerta(Alert.AlertType tipo, String mensaje) {
         Alert alerta = new Alert(tipo, mensaje);
+        Navegador.aplicarEstilo(alerta);
         alerta.setResizable(true);
         alerta.initOwner(ventana());
         alerta.showAndWait();

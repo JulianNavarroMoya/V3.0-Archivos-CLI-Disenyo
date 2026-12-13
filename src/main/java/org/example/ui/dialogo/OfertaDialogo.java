@@ -34,6 +34,7 @@ import org.example.model.Nota;
 import org.example.model.Oferta;
 import org.example.service.EmpresaService;
 import org.example.service.OfertaService;
+import org.example.ui.Navegador;
 import org.example.ui.Servicios;
 
 import java.math.BigDecimal;
@@ -96,6 +97,7 @@ public final class OfertaDialogo {
      */
     public void mostrarDetalle(Window propietario, Oferta oferta) {
         Dialog<Void> ficha = new Dialog<>();
+        Navegador.aplicarEstilo(ficha);
         if (propietario != null) {
             ficha.initOwner(propietario);
         }
@@ -172,6 +174,7 @@ public final class OfertaDialogo {
 
     private Optional<Oferta> mostrar(Window propietario, Oferta existente) {
         Dialog<ButtonType> dialogo = new Dialog<>();
+        Navegador.aplicarEstilo(dialogo);
         if (propietario != null) {
             dialogo.initOwner(propietario);
         }
@@ -301,6 +304,7 @@ public final class OfertaDialogo {
 
     private Optional<Empresa> nuevaEmpresa(Window propietario) {
         Dialog<ButtonType> dialogo = new Dialog<>();
+        Navegador.aplicarEstilo(dialogo);
         if (propietario != null) {
             dialogo.initOwner(propietario);
         }
@@ -396,6 +400,7 @@ public final class OfertaDialogo {
     private static void mostrarError(Window propietario, String mensaje) {
         Alert alerta = new Alert(Alert.AlertType.ERROR,
                 mensaje == null || mensaje.isBlank() ? "No se pudo guardar el registro." : mensaje);
+        Navegador.aplicarEstilo(alerta);
         if (propietario != null) {
             alerta.initOwner(propietario);
         }

@@ -70,6 +70,9 @@ public class EmpresaServiceImpl implements EmpresaService {
             if (repositorio.contarOfertas(em, id) > 0) {
                 throw new TrackerException("No se puede borrar la empresa porque tiene ofertas asociadas.");
             }
+            if (repositorio.contarContactos(em, id) > 0) {
+                throw new TrackerException("No se puede borrar la empresa porque tiene contactos asociados.");
+            }
             repositorio.borrar(em, empresa);
         });
     }

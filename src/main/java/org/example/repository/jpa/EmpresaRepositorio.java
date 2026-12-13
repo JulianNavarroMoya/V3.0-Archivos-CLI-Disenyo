@@ -48,6 +48,16 @@ public class EmpresaRepositorio {
                 .getSingleResult();
     }
 
+    /**
+     * @param empresaId identificador de la empresa
+     * @return número de contactos asociados
+     */
+    public long contarContactos(EntityManager em, long empresaId) {
+        return em.createQuery("select count(c) from Contacto c where c.empresa.id = :id", Long.class)
+                .setParameter("id", empresaId)
+                .getSingleResult();
+    }
+
     public void guardar(EntityManager em, Empresa empresa) {
         em.persist(empresa);
     }
