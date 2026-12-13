@@ -16,6 +16,7 @@ import java.util.Objects;
 public final class Navegador {
 
     private static final String RUTA_FXML = "/org/example/ui/fxml/";
+    private static final String ESTILO = "/org/example/ui/css/tracker.css";
     private static Stage escenario;
 
     private Navegador() {
@@ -46,7 +47,12 @@ public final class Navegador {
         try {
             FXMLLoader cargador = new FXMLLoader(recurso);
             Parent raiz = cargador.load();
-            escenario.setScene(new Scene(raiz));
+            Scene escena = new Scene(raiz);
+            URL estilo = Navegador.class.getResource(ESTILO);
+            if (estilo != null) {
+                escena.getStylesheets().add(estilo.toExternalForm());
+            }
+            escenario.setScene(escena);
             return cargador.getController();
         } catch (IOException e) {
             throw new UncheckedIOException("No se pudo cargar la pantalla " + vista, e);
