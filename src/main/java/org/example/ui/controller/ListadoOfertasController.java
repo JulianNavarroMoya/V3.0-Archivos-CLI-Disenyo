@@ -18,6 +18,7 @@ import org.example.model.EstadoOferta;
 import org.example.model.FiltroOferta;
 import org.example.model.Oferta;
 import org.example.service.OfertaService;
+import org.example.ui.Navegador;
 import org.example.ui.Servicios;
 import org.example.ui.dialogo.OfertaDialogo;
 
@@ -168,6 +169,11 @@ public class ListadoOfertasController implements Initializable {
                     tabla.getSelectionModel().select(o);
                     tabla.scrollTo(o);
                 });
+    }
+
+    @FXML
+    private void abrirEstadisticas() {
+        Navegador.ir("estadisticas");
     }
 
     private javafx.stage.Window ventana() {
