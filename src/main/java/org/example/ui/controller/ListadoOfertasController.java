@@ -10,6 +10,7 @@ import javafx.fxml.Initializable;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -18,6 +19,7 @@ import org.example.model.EstadoOferta;
 import org.example.model.FiltroOferta;
 import org.example.model.Oferta;
 import org.example.service.OfertaService;
+import org.example.ui.Navegador;
 import org.example.ui.Servicios;
 import org.example.ui.dialogo.OfertaDialogo;
 
@@ -55,6 +57,34 @@ public class ListadoOfertasController implements Initializable {
         colEmpresa.setCellValueFactory(c ->
                 new SimpleStringProperty(Objects.toString(c.getValue().nombreEmpresa(), "")));
         colEstado.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().estado().valorBd()));
+        colEstado.setCellFactory(columna -> new TableCell<Oferta, String>() {
+            private final ComboBox<EstadoOferta> combo =
+                    new ComboBox<>(FXCollections.observableArrayList(EstadoOferta.values()));
+            {
+                combo.setMaxWidth(Double.MAX_VALUE);
+                combo.setOnAction(e -> {
+                    Oferta oferta = getTableRow() == null ? null : getTableRow().getItem();
+                    EstadoOferta nuevo = combo.getValue();
+                    if (oferta != null && nuevo != null && nuevo != oferta.estado()) {
+                        cambiarEstado(oferta, nuevo);
+                    }
+                });
+            }
+
+            @Override
+            protected void updateItem(String item, boolean vacio) {
+                super.updateItem(item, vacio);
+                Oferta oferta = getTableRow() == null ? null : getTableRow().getItem();
+                if (vacio || oferta == null) {
+                    setText(null);
+                    setGraphic(null);
+                } else {
+                    setText(null);
+                    combo.setValue(oferta.estado());
+                    setGraphic(combo);
+                }
+            }
+        });
         colFecha.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().fechaPostulacion() == null
                 ? "" : c.getValue().fechaPostulacion().format(FECHA)));
         colSalario.setCellValueFactory(c -> new SimpleStringProperty(
@@ -168,6 +198,29 @@ public class ListadoOfertasController implements Initializable {
                     tabla.getSelectionModel().select(o);
                     tabla.scrollTo(o);
                 });
+    }
+
+    @FXML
+    private void abrirEstadisticas() {
+        Navegador.ir("estadisticas");
+    }
+
+    /**
+     * Cambia el estado de una oferta desde la tabla. Si falla, se recarga la lista para
+     * mostrar de nuevo el estado real.
+     */
+    private void cambiarEstado(Oferta oferta, EstadoOferta nuevo) {
+        try {
+            servicio.cambiarEstado(oferta.id(), nuevo);
+        } catch (TrackerException e) {
+            mostrarError(e.getMessage());
+        }
+        recargar();
+    }
+
+    @FXML
+    private void abrirContactos() {
+        Navegador.ir("contactos");
     }
 
     private javafx.stage.Window ventana() {

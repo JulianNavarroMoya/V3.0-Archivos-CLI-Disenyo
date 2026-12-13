@@ -1,5 +1,7 @@
 package org.example.ui.dialogo;
 
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.event.ActionEvent;
 import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
@@ -12,7 +14,12 @@ import javafx.scene.control.Dialog;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextArea;
-import javafx.scene.control.TextField;
+import javafx.scene.control.TextField;import javafx.scene.control.ListView;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+
 import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -22,6 +29,7 @@ import javafx.stage.Window;
 import org.example.exception.TrackerException;
 import org.example.model.Empresa;
 import org.example.model.EstadoOferta;
+import org.example.model.Entrevista;
 import org.example.model.Nota;
 import org.example.model.Oferta;
 import org.example.service.EmpresaService;
@@ -87,23 +95,79 @@ public final class OfertaDialogo {
      * @param oferta      oferta que se quiere consultar
      */
     public void mostrarDetalle(Window propietario, Oferta oferta) {
-        Alert alerta = new Alert(Alert.AlertType.INFORMATION);
+        Dialog<Void> ficha = new Dialog<>();
         if (propietario != null) {
-            alerta.initOwner(propietario);
+            ficha.initOwner(propietario);
         }
-        alerta.setTitle("Oferta #" + oferta.id());
-        alerta.setHeaderText(oferta.titulo());
+        ficha.setTitle("Oferta #" + oferta.id());
+        ficha.setHeaderText(oferta.titulo());
+        ficha.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        ficha.getDialogPane().setPrefWidth(620);
+        ficha.setResizable(true);
 
-        TextArea contenido = new TextArea(textoDetalle(oferta));
-        contenido.setEditable(false);
-        contenido.setWrapText(true);
-        contenido.setPrefRowCount(9);
-        contenido.setPrefColumnCount(50);
-        contenido.setMaxWidth(Double.MAX_VALUE);
-        alerta.setResizable(true);
-        alerta.getDialogPane().setContent(contenido);
-        alerta.getDialogPane().setPrefWidth(560);
-        alerta.showAndWait();
+        TabPane pestanas = new TabPane();
+        pestanas.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        pestanas.getTabs().addAll(
+                new Tab("Resumen", resumen(oferta)),
+                new Tab("Entrevistas", entrevistas(oferta)),
+                new Tab("Notas", notas(oferta)));
+        ficha.getDialogPane().setContent(pestanas);
+        ficha.showAndWait();
+    }
+
+    private static GridPane resumen(Oferta oferta) {
+        NumberFormat moneda = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-ES"));
+        String[][] campos = {
+                {"Empresa", Objects.toString(oferta.nombreEmpresa(), "")},
+                {"Estado", oferta.estado() == null ? "" : oferta.estado().valorBd()},
+                {"Fecha", oferta.fechaPostulacion() == null ? "" : oferta.fechaPostulacion().format(FECHA)},
+                {"Salario", oferta.salario() == null ? "" : moneda.format(oferta.salario())},
+                {"Enlace", Objects.toString(oferta.enlace(), "")},
+                {"Descripción", Objects.toString(oferta.descripcion(), "")}
+        };
+        GridPane rejilla = new GridPane();
+        rejilla.setHgap(12);
+        rejilla.setVgap(8);
+        rejilla.setPadding(new Insets(12));
+        for (int i = 0; i < campos.length; i++) {
+            Label etiqueta = new Label(campos[i][0]);
+            etiqueta.setStyle("-fx-font-weight: bold;");
+            Label valor = new Label(campos[i][1]);
+            valor.setWrapText(true);
+            rejilla.addRow(i, etiqueta, valor);
+        }
+        return rejilla;
+    }
+
+    private static TableView<Entrevista> entrevistas(Oferta oferta) {
+        TableColumn<Entrevista, String> colFecha = new TableColumn<>("Fecha");
+        colFecha.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().fecha() == null ? "" : c.getValue().fecha().format(FECHA)));
+        TableColumn<Entrevista, String> colTipo = new TableColumn<>("Tipo");
+        colTipo.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().tipo() == null ? "" : c.getValue().tipo().name()));
+        TableColumn<Entrevista, String> colResultado = new TableColumn<>("Resultado");
+        colResultado.setCellValueFactory(c -> new SimpleStringProperty(
+                c.getValue().resultado() == null ? "" : c.getValue().resultado().valorBd()));
+        TableColumn<Entrevista, String> colNotas = new TableColumn<>("Notas");
+        colNotas.setCellValueFactory(c -> new SimpleStringProperty(Objects.toString(c.getValue().notas(), "")));
+
+        TableView<Entrevista> tabla = new TableView<>();
+        tabla.getColumns().addAll(colFecha, colTipo, colResultado, colNotas);
+        tabla.setItems(FXCollections.observableArrayList(Servicios.entrevistas().listarPorOferta(oferta.id())));
+        tabla.setPlaceholder(new Label("Sin entrevistas"));
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_ALL_COLUMNS);
+        return tabla;
+    }
+
+    private static ListView<String> notas(Oferta oferta) {
+        ListView<String> lista = new ListView<>();
+        lista.setPlaceholder(new Label("Sin notas"));
+        for (Nota nota : Servicios.notas().listarPorOferta(oferta.id())) {
+            String fecha = nota.fecha() == null ? "" : nota.fecha().format(FECHA) + " — ";
+            lista.getItems().add(fecha + nota.contenido());
+        }
+        return lista;
     }
 
     private Optional<Oferta> mostrar(Window propietario, Oferta existente) {
